@@ -31,6 +31,7 @@ time_resolution_options = {
 
 INSTALLATION_DUMMY_NAME = "installation"
 
+
 def retrain_model(
     data_path: str,
     selected_models_dir: str,
@@ -175,7 +176,7 @@ def render():
 
     target_model_timestamp = st.selectbox(
         "Select model to retrain",
-        options=list(map(str, df_show.loc[:,"name"])),
+        options=list(map(str, df_show.loc[:, "name"])),
         key="tabretrain_eval_model_timestamp",
     )
 
@@ -196,9 +197,13 @@ def render():
         DATA_ORIG_DIR, f"retrain_data_{date.today().isoformat()}"
     )
 
-
     for uploaded_file in uploaded_files:
-        with open(os.path.join(retrain_data_path, INSTALLATION_DUMMY_NAME, uploaded_file.name), "wb") as f:
+        with open(
+            os.path.join(
+                retrain_data_path, INSTALLATION_DUMMY_NAME, uploaded_file.name
+            ),
+            "wb",
+        ) as f:
             f.write(uploaded_file.getbuffer())
 
     installation_meta_data = st.secrets["installation"]
@@ -206,7 +211,9 @@ def render():
     # multiple installations not yet supported.
     first_installation_name = list(installation_meta_data.keys())[0]
 
-    installation_meta_data = {INSTALLATION_DUMMY_NAME: dict(installation_meta_data[first_installation_name])}
+    installation_meta_data = {
+        INSTALLATION_DUMMY_NAME: dict(installation_meta_data[first_installation_name])
+    }
 
     if st.button("Retrain Model"):
         retrain_model(
