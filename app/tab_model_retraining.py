@@ -83,6 +83,10 @@ def retrain_model(
 
     # retrain model
     pipe = Pipeline(steps=[("preprocessor", preprocessor), ("estimator", estimator)])
+
+    st.write(X_train.columns)
+    st.write(all_weather_data.columns)
+    st.write(preprocessor.get_feature_names_out())
     pipe.fit(X_train, y_train)
 
     # save updated model
@@ -196,12 +200,11 @@ def render():
     retrain_data_path = os.path.join(
         DATA_ORIG_DIR, f"retrain_data_{date.today().isoformat()}"
     )
+    os.makedirs(os.path.join(retrain_data_path, INSTALLATION_DUMMY_NAME), exist_ok=True)
 
     for uploaded_file in uploaded_files:
         with open(
-            os.path.join(
-                retrain_data_path, INSTALLATION_DUMMY_NAME, uploaded_file.name
-            ),
+            os.path.join(retrain_data_path, INSTALLATION_DUMMY_NAME, uploaded_file.name),
             "wb",
         ) as f:
             f.write(uploaded_file.getbuffer())
