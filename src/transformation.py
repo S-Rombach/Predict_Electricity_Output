@@ -82,6 +82,8 @@ def prepare_aggregate_openmeteo_data(
     df["date"] = pd.to_datetime(df["timestamp"]).dt.tz_convert(None).dt.normalize()
     df["hour"] = pd.to_datetime(df["timestamp"]).dt.tz_convert(None).dt.hour
 
+    timezone = pd.to_datetime(df["timestamp"]).dt.tz
+
     sum_cols = [
         c
         for c in ["sol_prod", "sunshine_duration", "direct_radiation"]
@@ -123,6 +125,8 @@ def prepare_aggregate_openmeteo_data(
             .reset_index()
             .sort_values(["date"])
         )
+        df_doy["timestamp"] = pd.to_datetime(df_doy["date"], utc=timezone)
+
     elif time_horizon == "hourly":
         df_doy = (
             df_doy.groupby(["installation", "date", "hour"])
@@ -130,10 +134,12 @@ def prepare_aggregate_openmeteo_data(
             .reset_index()
             .sort_values(["date", "hour"])
         )
+        df_doy["timestamp"] = pd.to_datetime(
+            df_doy["date"] + pd.to_timedelta(df_doy["hour"], unit="h"), utc=timezone
+        )
     else:
         raise ValueError(f"Invalid time_horizon: '{time_horizon}'.")
 
-    df_doy = df_doy.drop(["installation"], axis=1)
     return df_doy
 
 
