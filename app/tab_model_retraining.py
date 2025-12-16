@@ -2,7 +2,7 @@ import os
 import json
 import pickle
 import pandas as pd
-from typing import Any
+from typing import Any, Literal
 
 import streamlit as st
 from sklearn.pipeline import Pipeline
@@ -18,7 +18,7 @@ from src.data import (
     gather_and_normalize_installation_data,
     merge_weather_with_power_data,
 )
-from src.transformation import fetch_weather_data_for_installations
+from src.transformation import fetch_weather_data_for_installations, prepare_aggregate_openmeteo_data
 
 from datetime import date, timedelta
 
@@ -33,6 +33,7 @@ INSTALLATION_DUMMY_NAME = "installation"
 
 
 def retrain_model(
+    time_resolution: Literal["daily", "hourly"],
     data_path: str,
     selected_models_dir: str,
     model_name: str,
@@ -59,7 +60,19 @@ def retrain_model(
     all_weather_data = fetch_weather_data_for_installations(
         installation_metadata, wc_codes, start_date, end_date
     )
-    st.dataframe(all_power_data.head())
+
+    all_weather_data = prepare_aggregate_openmeteo_data(
+        all_weather_data,
+        time_horizon=time_resolution,
+        weather_column="weather_description",
+        mandatory_weather_columns=[
+            "clear_sky",
+            "cloudy",
+            "drizzle",
+            "rain",
+            "solid_precipitation",
+        ],
+    )
 
     # merge weather data with power data
     merged_data = merge_weather_with_power_data(
@@ -84,9 +97,6 @@ def retrain_model(
     # retrain model
     pipe = Pipeline(steps=[("preprocessor", preprocessor), ("estimator", estimator)])
 
-    st.write(X_train.columns)
-    st.write(all_weather_data.columns)
-    st.write(preprocessor.get_feature_names_out())
     pipe.fit(X_train, y_train)
 
     # save updated model
@@ -220,6 +230,10 @@ def render():
 
     if st.button("Retrain Model"):
         retrain_model(
+            time_resolution={
+                TIME_RESOLUTION_HOURLY: "hourly",
+                TIME_RESOLUTION_DAILY: "daily",
+            }[selected_time_resolution],
             data_path=retrain_data_path,
             selected_models_dir=selected_models_dir,
             model_name=target_model_timestamp,
