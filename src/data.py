@@ -102,6 +102,11 @@ def gather_and_normalize_installation_data(
     peak_power = float(installation_metadata.loc[installation_name, "Wp"])
     timezone = installation_metadata.loc[installation_name, "timezone"]
 
+    installation_data = pd.DataFrame(
+        columns=_column_translations.values(),
+        dtype=str,
+    )
+
     for file in os.listdir(os.path.join(orig_data_dir_name, installation_name)):
         if not file.endswith(".csv"):
             continue
@@ -125,6 +130,12 @@ def gather_and_normalize_installation_data(
         df[this_power_columns] = (
             df[this_power_columns].apply(pd.to_numeric, errors="coerce").div(peak_power)
         )
+
+        if df["sol_prod"].isna().any():
+            na_sol_prod_mask = df["sol_prod"].isna()
+            df.loc[na_sol_prod_mask, "sol_prod"] = df.loc[
+                na_sol_prod_mask, ["sol_prod_1", "sol_prod_2", "sol_prod_3"]
+            ].sum(axis=1, skipna=True)
 
         df["timestamp"] = ensure_utc_series(df["timestamp"], timezone)
 
